@@ -189,12 +189,20 @@
                         android:textStyle="bold"
                         android:layout_marginEnd="4dp" />
 
+                    <!--
+                        Drawables propios para no cargar abc_switch_thumb_material
+                        de AppCompat: su PNG abc_btn_switch_to_on_mtrl_00012 faltó
+                        en el APK y provocó Resources$NotFoundException.
+                        Crashlytics: 857da16195dd070f687c07a80e369d06.
+                    -->
                     <androidx.appcompat.widget.SwitchCompat
                         android:id="@+id/swModeICSP"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:thumbTint="#FFFFFF"
-                        android:trackTint="#90EE90" />
+                        android:thumb="@drawable/switch_thumb_icsp"
+                        app:thumbTint="#FFFFFF"
+                        app:track="@drawable/switch_track_icsp"
+                        app:trackTint="#90EE90" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 

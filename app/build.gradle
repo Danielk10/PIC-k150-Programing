@@ -23,8 +23,8 @@ android {
         applicationId "com.diamon.pic"
         minSdk 24
         targetSdk 37
-        versionCode 68
-        versionName "2.9.14"
+        versionCode 69
+        versionName "2.9.15"
 
         vectorDrawables.useSupportLibrary = true
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -58,6 +58,8 @@ android {
             // PNG de AppCompat referenciados por abc_switch_thumb_material y el
             // SwitchCompat de activity_main no pudo inflarse en Android 12.
             // Mantener todos los recursos evita referencias colgantes en el APK.
+            // Además, el SwitchCompat usa drawables propios (switch_*_icsp) para
+            // no depender de la cadena abc_switch_thumb_material de AppCompat.
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             ndk {

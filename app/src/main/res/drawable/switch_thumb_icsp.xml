@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Thumb propio para el SwitchCompat de "Modo ICSP".
+
+    Evita que el widget cargue abc_switch_thumb_material de AppCompat, cuyo
+    PNG abc_btn_switch_to_on_mtrl_00012 faltó en el APK de release y provocó
+    Resources$NotFoundException al inflar activity_main.xml.
+    Crashlytics: 857da16195dd070f687c07a80e369d06.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="#FFFFFF" />
+    <size
+        android:width="28dp"
+        android:height="28dp" />
+</shape>

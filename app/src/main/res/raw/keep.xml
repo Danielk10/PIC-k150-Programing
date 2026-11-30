@@ -4,11 +4,10 @@
     Se mantienen explícitamente para que un futuro build con shrinkResources
     no vuelva a eliminar los PNG que referencia abc_switch_thumb_material
     (Crashlytics 857da16195dd070f687c07a80e369d06).
+
+    El SwitchCompat de activity_main usa además drawables propios
+    (switch_thumb_icsp / switch_track_icsp) para no depender de la cadena
+    abc_switch_thumb_material -> abc_btn_switch_to_on_mtrl_*.
 -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/abc_switch_thumb_material,
-                @drawable/abc_switch_thumb_material_*,
-                @drawable/abc_btn_switch_to_on_mtrl_00001,
-                @drawable/abc_btn_switch_to_on_mtrl_00012,
-                @drawable/abc_switch_track_mtrl_alpha,
-                @color/abc_tint_switch_track" />
+    tools:keep="@drawable/abc_switch_thumb_material,@drawable/abc_switch_thumb_material_*,@drawable/abc_btn_switch_to_on_mtrl_*,@drawable/abc_switch_track_mtrl_alpha,@drawable/switch_thumb_icsp,@drawable/switch_track_icsp,@color/abc_tint_switch_track" />

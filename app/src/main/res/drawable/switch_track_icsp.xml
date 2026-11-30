@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Track propio para el SwitchCompat de "Modo ICSP".
+
+    Evita que el widget cargue abc_switch_track_mtrl_alpha de AppCompat y
+    completa la corrección del crash al inflar activity_main.xml.
+    Crashlytics: 857da16195dd070f687c07a80e369d06.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="8dp" />
+    <solid android:color="#90EE90" />
+    <size
+        android:width="24dp"
+        android:height="16dp" />
+</shape>
