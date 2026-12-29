@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import com.diamon.chip.ChipPic;
 import com.diamon.protocolo.ProtocoloP18A;
 import com.diamon.protocolo.TipoProtocolo;
 import com.diamon.pic.R;
@@ -19,6 +20,9 @@ import com.hoho.android.usbserial.driver.UsbSerialProber;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 /**
  * Gestor de conexiones USB para comunicacion con el programador PIC K150.
@@ -44,7 +48,12 @@ public class UsbConnectionManager {
     private UsbManager usbManager;
     private UsbSerialPort usbSerialPort;
     private List<UsbSerialDriver> drivers;
-    private ProtocoloP18A protocolo;
+    private volatile ProtocoloP18A protocolo;
+    private final ExecutorService serial = Executors.newSingleThreadExecutor(
+            task -> new Thread(task, "K150-USB"));
+    private final ChipInitializer initializer;
+    private volatile boolean released;
+    private volatile boolean disconnecting;
     private TipoProtocolo tipoProtocolo = TipoProtocolo.P18A;
 
     // Interfaz para notificar eventos de conexion
@@ -88,6 +97,7 @@ public class UsbConnectionManager {
         this.usbManager = (UsbManager) context.getSystemService(Context.USB_SERVICE);
         this.broadcastManager = new SafeBroadcastManager(context);
         this.mainHandler = new Handler(Looper.getMainLooper());
+        initializer = new ChipInitializer(serial, mainHandler::post);
     }
 
     /**
@@ -109,6 +119,7 @@ public class UsbConnectionManager {
         // Registrar el BroadcastReceiver en el hilo principal para evitar bloqueos del
         // binder
         mainHandler.post(() -> {
+            if (released) return;
             IntentFilter filter = new IntentFilter(ACTION_USB_PERMISSION);
             filter.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);
             boolean registered = broadcastManager.registerReceiver(usbReceiver, filter, false);
@@ -127,7 +138,7 @@ public class UsbConnectionManager {
 
     /** Solicita permisos USB si hay dispositivos disponibles */
     private void requestPermissionsIfNeeded() {
-        if (drivers != null && !drivers.isEmpty()) {
+        if (!released && drivers != null && !drivers.isEmpty()) {
             UsbSerialDriver driver = drivers.get(0);
 
             if (usbManager.hasPermission(driver.getDevice())) {
@@ -156,55 +167,80 @@ public class UsbConnectionManager {
             return;
         }
 
-        new Thread(() -> {
-            try {
-                // Verificar que el dispositivo tiene puertos
-                if (driver.getPorts().isEmpty()) {
-                    notifyError(context.getString(R.string.dispositivo_sin_puertos_usb_di));
-                    return;
-                }
+        // La detección puede terminar después de onDestroy().
+        mainHandler.post(() -> {
+            if (!released) serial.execute(() -> openDevice(driver));
+        });
+    }
 
-                // Seleccionar el primer puerto
-                usbSerialPort = driver.getPorts().get(0);
-
-                // Abrir conexion
-                android.hardware.usb.UsbDeviceConnection connection = usbManager.openDevice(driver.getDevice());
-                if (connection == null) {
-                    cleanupConnection();
-                    notifyError(context.getString(R.string.error_de_conexion_usb));
-                    return;
-                }
-                usbSerialPort.open(connection);
-
-                // Configurar parametros del puerto serial
-                usbSerialPort.setParameters(BAUD_RATE, DATA_BITS, STOP_BITS, PARITY);
-
-                // Crear e inicializar protocolo con reintentos universales
-                protocolo = new ProtocoloP18A(context, usbSerialPort, tipoProtocolo);
-                boolean protocoloIniciado = protocolo.iniciarProtocolo();
-
-                if (!protocoloIniciado) {
-                    cleanupConnection();
-                    notifyError(context.getString(R.string.error_inicializando_protocolo_));
-                    return;
-                }
-
-                // Notificar conexion exitosa en hilo principal
-                mainHandler.post(() -> {
-                    if (connectionListener != null) {
-                        connectionListener.onConnected();
-                    }
-                });
-
-            } catch (IOException e) {
-                String mensajeError = context.getString(R.string.error_de_conexion_usb) + ": " + e.getMessage();
-                cleanupConnection();
-                notifyError(mensajeError);
-            } catch (Exception e) {
-                cleanupConnection();
-                notifyError(context.getString(R.string.error_inesperado_durante_la_co));
+    private void openDevice(UsbSerialDriver driver) {
+        if (released || disconnecting || isConnected()) return;
+        try {
+            // Verificar que el dispositivo tiene puertos
+            if (driver.getPorts().isEmpty()) {
+                notifyError(context.getString(R.string.dispositivo_sin_puertos_usb_di));
+                return;
             }
-        }, "UsbConnectWorker").start();
+
+            // Seleccionar el primer puerto
+            usbSerialPort = driver.getPorts().get(0);
+
+            // Abrir conexion
+            android.hardware.usb.UsbDeviceConnection connection = usbManager.openDevice(driver.getDevice());
+            if (connection == null) {
+                cleanupConnection();
+                notifyError(context.getString(R.string.error_de_conexion_usb));
+                return;
+            }
+            usbSerialPort.open(connection);
+
+            // Configurar parametros del puerto serial
+            usbSerialPort.setParameters(BAUD_RATE, DATA_BITS, STOP_BITS, PARITY);
+
+            // Crear e inicializar protocolo con reintentos universales
+            ProtocoloP18A connected = new ProtocoloP18A(context, usbSerialPort, tipoProtocolo);
+            if (!connected.iniciarProtocolo()) {
+                cleanupConnection();
+                notifyError(context.getString(R.string.error_inicializando_protocolo_));
+                return;
+            }
+
+            // No exponer un puerto a medio inicializar al selector de chips.
+            protocolo = connected;
+            mainHandler.post(() -> {
+                if (connectionListener != null && !disconnecting && protocolo == connected) {
+                    connectionListener.onConnected();
+                }
+            });
+
+        } catch (IOException e) {
+            String mensajeError = context.getString(R.string.error_de_conexion_usb) + ": " + e.getMessage();
+            cleanupConnection();
+            notifyError(mensajeError);
+        } catch (Exception e) {
+            cleanupConnection();
+            notifyError(context.getString(R.string.error_inesperado_durante_la_co));
+        }
+    }
+
+    public void initializeChip(ChipPic chip, Consumer<Boolean> onReady) {
+        ProtocoloP18A connected = protocolo;
+        if (!isConnected() || connected == null) return;
+        initializer.select(connected, chip, success -> {
+            if (isConnected() && protocolo == connected) onReady.accept(success);
+        });
+    }
+
+    public void readModel(Consumer<String> onReady) {
+        ProtocoloP18A connected = protocolo;
+        if (!isConnected() || connected == null) return;
+        serial.execute(() -> {
+            if (!isConnected() || protocolo != connected) return;
+            String model = connected.obtenerVersionOModeloDelProgramador();
+            mainHandler.post(() -> {
+                if (isConnected() && protocolo == connected) onReady.accept(model);
+            });
+        });
     }
 
     /** Limpia el estado de conexion cuando ocurre un error o al desconectar */
@@ -241,19 +277,8 @@ public class UsbConnectionManager {
         protocolo = null;
     }
 
-    /**
-     * Maneja la desconexión física abrupta del dispositivo USB.
-     * Cierra el puerto inmediatamente y notifica a la UI.
-     */
     public void handleDeviceDetached() {
-        new Thread(() -> {
-            cleanupDisconnectedDevice();
-            mainHandler.post(() -> {
-                if (connectionListener != null) {
-                    connectionListener.onDisconnected();
-                }
-            });
-        }, "UsbDetachedWorker").start();
+        disconnect(true);
     }
 
     /**
@@ -294,7 +319,7 @@ public class UsbConnectionManager {
      * @return true si esta conectado, false en caso contrario
      */
     public boolean isConnected() {
-        return usbSerialPort != null && protocolo != null;
+        return !released && !disconnecting && protocolo != null;
     }
 
     /**
@@ -316,19 +341,33 @@ public class UsbConnectionManager {
 
     /** Cierra la conexion USB y libera recursos */
     public void disconnect() {
-        new Thread(() -> {
-            cleanupConnection();
+        disconnect(false);
+    }
+
+    private void disconnect(boolean detached) {
+        if (released || disconnecting) return;
+        disconnecting = true;
+        initializer.cancel();
+        serial.execute(() -> {
+            if (detached) cleanupDisconnectedDevice();
+            else cleanupConnection();
             mainHandler.post(() -> {
+                disconnecting = false;
                 if (connectionListener != null) {
                     connectionListener.onDisconnected();
                 }
             });
-        }, "UsbDisconnectWorker").start();
+        });
     }
 
     /** Libera todos los recursos y desregistra el BroadcastReceiver */
     public void release() {
-        disconnect();
+        if (released) return;
+        released = true;
+        connectionListener = null;
+        initializer.cancel();
+        serial.execute(this::cleanupConnection);
+        serial.shutdown();
 
         // Usar SafeBroadcastManager para desregistro seguro
         broadcastManager.unregisterReceiver(usbReceiver);

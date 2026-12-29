@@ -154,6 +154,8 @@ public class MainActivity extends AppCompatActivity
     private String lastReadEepromData = ""; // Últimos datos EEPROM leídos
     private String lastReadConfigData = ""; // Últimos datos Config leídos
     private ChipPic currentChip;
+    private boolean initializingChip;
+    private boolean chipReady;
     private SocketDrawingManager socketDrawingManager; // NUEVO: Gestor de dibujo de zócalo/ICSP
 
     // NUEVAS VARIABLES PARA FUSES
@@ -397,15 +399,7 @@ public class MainActivity extends AppCompatActivity
                 updateChipImage(chip);
                 clearFuseConfiguration();
 
-                if (usbManager.isConnected()) {
-                    try {
-                        usbManager.getProtocolo().iniciarVariablesDeProgramacion(chip);
-                    } catch (Exception e) {
-                        appendLog("❌ " + getString(R.string.error_inicializando_chip));
-                    }
-                }
-
-                actualizarEstadoBotones(usbManager != null && usbManager.isConnected(), false);
+                initializeSelectedChip();
             }
 
             @Override
@@ -525,6 +519,22 @@ public class MainActivity extends AppCompatActivity
         setupPersistentLayoutListener(); // Registramos el vigilante de tamaño desde el inicio
     }
 
+    private void initializeSelectedChip() {
+        ChipPic chip = currentChip;
+        chipReady = false;
+        initializingChip = chip != null && usbManager.isConnected();
+        actualizarEstadoBotones(usbManager.isConnected(), false);
+        if (!initializingChip) return;
+
+        usbManager.initializeChip(chip, success -> {
+            if (isDestroyed() || isFinishing() || currentChip != chip) return;
+            initializingChip = false;
+            chipReady = success;
+            if (!success) appendLog("❌ " + getString(R.string.error_inicializando_chip));
+            actualizarEstadoBotones(usbManager.isConnected(), originalLoadedDatosPic != null);
+        });
+    }
+
     // IMPLEMENTACIÓN DE UsbConnectionListener
     @Override
     public void onConnected() {
@@ -542,20 +552,10 @@ public class MainActivity extends AppCompatActivity
                 btnConnectUsb.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#C62828")));
                 btnConnectUsb.setTextColor(Color.WHITE);
             }
-            boolean tieneArchivo = originalLoadedFirmware != null && !originalLoadedFirmware.isEmpty() && originalLoadedDatosPic != null;
-            actualizarEstadoBotones(true, tieneArchivo);
             programmingManager.setProtocolo(usbManager.getProtocolo());
             calibracionManager.setProtocolo(usbManager.getProtocolo());
             appendLog("🔌 " + getString(R.string.conectado_al_programador));
-
-            if (currentChip != null && usbManager.getProtocolo() != null) {
-                new Thread(() -> {
-                    try {
-                        usbManager.getProtocolo().iniciarVariablesDeProgramacion(currentChip);
-                    } catch (Exception ignored) {
-                    }
-                }, "InitChipOnConnect").start();
-            }
+            initializeSelectedChip();
         });
     }
 
@@ -576,6 +576,8 @@ public class MainActivity extends AppCompatActivity
                 btnConnectUsb.setTextColor(Color.WHITE);
             }
             boolean tieneArchivo = originalLoadedFirmware != null && !originalLoadedFirmware.isEmpty() && originalLoadedDatosPic != null;
+            initializingChip = false;
+            chipReady = false;
             actualizarEstadoBotones(false, tieneArchivo);
             appendLog("❌ " + getString(R.string.desconectado));
         });
@@ -598,6 +600,8 @@ public class MainActivity extends AppCompatActivity
                 btnConnectUsb.setTextColor(Color.WHITE);
             }
             boolean tieneArchivo = originalLoadedFirmware != null && !originalLoadedFirmware.isEmpty() && originalLoadedDatosPic != null;
+            initializingChip = false;
+            chipReady = false;
             actualizarEstadoBotones(false, tieneArchivo);
             appendLog("❌ " + errorMessage);
         });
@@ -1187,7 +1191,9 @@ public class MainActivity extends AppCompatActivity
      */
     private void actualizarEstadoBotones(boolean hardwareConectado, boolean firmwareCargado) {
         // Operaciones de hardware (independientes del archivo HEX)
-        setButtonState(btnDetectarPic, hardwareConectado, Color.parseColor("#00B0FF"));
+        setButtonState(btnDetectarPic, hardwareConectado && !initializingChip, Color.parseColor("#00B0FF"));
+        // El K150 debe haber confirmado la configuración para el chip actual.
+        hardwareConectado = hardwareConectado && chipReady;
         setButtonState(btnLeerMemoriaDeLPic, hardwareConectado, Color.parseColor("#00B0FF"));
         setButtonState(btnBorrarMemoriaDeLPic, hardwareConectado, Color.parseColor("#D32F2F"));
         setButtonState(btnBlankCheck, hardwareConectado, Color.parseColor("#00B0FF"));
@@ -1223,6 +1229,11 @@ public class MainActivity extends AppCompatActivity
 
         if (usbManager == null || !usbManager.isConnected()) {
             appendLog(getString(R.string.log_connect_programmer_first));
+            return;
+        }
+
+        if (!chipReady) {
+            appendLog("⚠ " + getString(R.string.error_inicializando_chip));
             return;
         }
 
@@ -2306,12 +2317,14 @@ public class MainActivity extends AppCompatActivity
 
     private void showProgrammerModelDialog() {
         if (usbManager != null && usbManager.isConnected() && usbManager.getProtocolo() != null) {
-            String model = usbManager.getProtocolo().obtenerVersionOModeloDelProgramador();
-            new AlertDialog.Builder(this)
-                    .setTitle(getString(R.string.modelo_del_programador))
-                    .setMessage(model)
-                    .setPositiveButton(getString(R.string.aceptar), null)
-                    .show();
+            usbManager.readModel(model -> {
+                if (isFinishing() || isDestroyed()) return;
+                new AlertDialog.Builder(this)
+                        .setTitle(getString(R.string.modelo_del_programador))
+                        .setMessage(model)
+                        .setPositiveButton(getString(R.string.aceptar), null)
+                        .show();
+            });
         } else {
             Toast.makeText(this, getString(R.string.diag_programmer_not_connected), Toast.LENGTH_SHORT).show();
             appendLog(getString(R.string.log_connect_programmer_first));

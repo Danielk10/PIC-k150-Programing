@@ -27,6 +27,21 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class ProtocoloFtdiReadBufferTest {
 
     @Test
+    public void continuousInputAbortsBeforeSendingChipConfiguration() throws Exception {
+        UsbSerialPort port = mock(UsbSerialPort.class);
+        AtomicInteger calls = new AtomicInteger();
+        when(port.read(any(byte[].class), anyInt())).thenAnswer(invocation -> {
+            if (calls.incrementAndGet() > 64) throw new AssertionError("Lectura sin límite");
+            return 1024;
+        });
+        ProtocoloP18A protocol = new ProtocoloP18A(mock(Context.class), port);
+        org.junit.Assert.assertFalse(protocol.iniciarVariablesDeProgramacion(
+                mock(com.diamon.chip.ChipPic.class)));
+        assertTrue(calls.get() > 0);
+        org.mockito.Mockito.verify(port, org.mockito.Mockito.never()).write(any(byte[].class), anyInt());
+    }
+
+    @Test
     public void resetearComandosYLeerRespuestaUnByteNoFallanConFtdi() throws Exception {
         UsbSerialPort usbPort = mock(UsbSerialPort.class);
         Context context = mock(Context.class);

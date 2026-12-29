@@ -6,6 +6,7 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.diamon.pic.PicApplication;
 import com.google.android.ump.ConsentInformation;
 import com.google.android.ump.ConsentRequestParameters;
 import com.google.android.ump.FormError;
@@ -55,6 +56,11 @@ public final class ConsentManager {
      */
     public static void requestConsent(
             @NonNull Activity activity, @NonNull ConsentCallback callback) {
+        // UMP crea WebViews internamente. Sin perfil exclusivo, no pedir anuncios.
+        if (!PicApplication.isWebViewAvailable()) {
+            callback.onConsentReady(false);
+            return;
+        }
         if (resolved) {
             callback.onConsentReady(canRequestAds);
             return;

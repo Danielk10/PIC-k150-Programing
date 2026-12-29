@@ -99,13 +99,16 @@ public abstract class Protocolo {
 
         try {
             byte[] tmpBuffer = new byte[1024];
-            int totalLimpiado = 0;
-            int bytesLeidos;
-
-            while ((bytesLeidos = usbSerialPort.read(tmpBuffer, 10)) > 0) {
-                totalLimpiado += bytesLeidos;
+            // Un adaptador que emite datos continuamente nunca devuelve cero.
+            long start = System.nanoTime();
+            int total = 0;
+            int read;
+            while ((read = usbSerialPort.read(tmpBuffer, 10)) > 0) {
+                total += read;
+                if (total >= 64 * 1024 || System.nanoTime() - start >= 250_000_000L) {
+                    throw new UsbCommunicationException("El puerto USB no deja de recibir datos");
+                }
             }
-
         } catch (IOException e) {
             throw new UsbCommunicationException("Error limpiando buffer USB", e);
         }

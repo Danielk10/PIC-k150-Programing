@@ -148,15 +148,8 @@ public class ProtocoloP18A extends Protocolo {
         StringBuilder respuesta = new StringBuilder();
 
         try {
-            // BUG FIX: Limpiar el buffer antes de inicializar variables para el chip
-            // recién seleccionado. Si el chip anterior dejó bytes sin leer (p.ej. por
-            // selección incorrecta), esos residuos corromperían el handshake del cmd 3.
-            try {
-                clearBuffer();
-            } catch (UsbCommunicationException ignored) {
-                // Si no se puede limpiar, continuar igual; el peor caso es un fallo
-                // detectable en el handshake a continuación.
-            }
+            // No configurar un nuevo chip si no se pudo vaciar el puerto.
+            clearBuffer();
 
             // Enviar comando 3
             enviarComando("3");

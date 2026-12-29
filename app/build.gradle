@@ -23,8 +23,8 @@ android {
         applicationId "com.diamon.pic"
         minSdk 24
         targetSdk 37
-        versionCode 69
-        versionName "2.9.15"
+        versionCode 70
+        versionName "2.9.16"
 
         vectorDrawables.useSupportLibrary = true
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -72,7 +72,7 @@ android {
         targetCompatibility JavaVersion.VERSION_11
     }
     buildToolsVersion '37.0.0'
-    ndkVersion '30.0.14904198'
+    ndkVersion '30.0.16248370'
 
     externalNativeBuild {
         cmake {

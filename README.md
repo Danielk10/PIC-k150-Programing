@@ -6,7 +6,7 @@
 
 [![Get it on Google Play](https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg)](https://play.google.com/store/apps/details?id=com.diamon.pic)
 
-![Version](https://img.shields.io/badge/version-2.9.7-blue.svg)
+![Version](https://img.shields.io/badge/version-2.9.16-blue.svg)
 ![API Level](https://img.shields.io/badge/API-24%2B-brightgreen.svg)
 ![License](https://img.shields.io/badge/license-GPL--3.0-orange.svg)
 ![Target SDK](https://img.shields.io/badge/Target%20SDK-37-blueviolet.svg)
@@ -208,7 +208,7 @@ Descubre otras aplicaciones educativas y herramientas de ingeniería electrónic
 
 3. **Configura el entorno**:
    - **JDK**: Java 11
-   - **NDK**: 30.0.14904198 (instalado en `/tmp/android-sdk` por defecto)
+   - **NDK**: 30.0.16248370 (instalado en `/tmp/android-sdk` por defecto)
    - **Build Tools**: 37.0.0
    - **Compile SDK**: 37
 
@@ -358,7 +358,7 @@ PIC-k150-Programing/
 ├── GUIA_PRUEBAS_HARDWARE_REAL_K150.md  # Manual exhaustivo de pruebas en hardware real por ADB y USB-OTG
 ├── GUIA_CONFIGURACION_PLAY_CONSOLE_MONETIZACION.md # Guía de monetización híbrida y Google Play Console
 ├── REPORTE_VALIDACION_HARDWARE_PIC16F628A.md # Certificación técnica y análisis de tramas en PIC16F628A
-├── RELEASE_NOTES_v2.9.7.md             # Notas de lanzamiento vigentes (v2.9.7)
+├── RELEASE_NOTES_v2.9.16.md             # Notas de lanzamiento vigentes (v2.9.16)
 ├── GEMINI.md                           # Guía de desarrollo, compilación y arquitectura para agentes/devs
 ├── LICENSE.txt                         # Licencia de código abierto del proyecto (GPL-3.0)
 └── README.md                           # Documentación general del proyecto (este archivo)

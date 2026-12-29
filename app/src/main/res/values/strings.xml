@@ -41,6 +41,8 @@
     <string name="modo">Mode</string>
     <string name="icsp_solamente">ICSP only</string>
     <string name="pin_1">Pin 1</string>
+    <string name="file_picker_unavailable">No file picker is available. Enable Files or install a file manager to open HEX or BIN files.</string>
+    <string name="file_export_unavailable">Enable the system Files app to save HEX or BIN files.</string>
     <string name="filemanager_no_inicializado">FileManager not initialized</string>
     <string name="no_se_pudo_obtener_el_nombre_d">Could not get file name</string>
     <string name="seleccione_un_archivo_binario_">Select a valid binary file .hex or .bin</string>

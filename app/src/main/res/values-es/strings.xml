@@ -41,6 +41,8 @@
     <string name="modo">Modo</string>
     <string name="icsp_solamente">ICSP solamente</string>
     <string name="pin_1">Pin 1</string>
+    <string name="file_picker_unavailable">No hay un selector de archivos disponible. Activa Archivos o instala un gestor para abrir archivos HEX o BIN.</string>
+    <string name="file_export_unavailable">Activa la aplicación Archivos del sistema para guardar archivos HEX o BIN.</string>
     <string name="filemanager_no_inicializado">FileManager no inicializado</string>
     <string name="no_se_pudo_obtener_el_nombre_d">No se pudo obtener el nombre del archivo</string>
     <string name="seleccione_un_archivo_binario_">Seleccione un archivo binario válido .hex o .bin</string>

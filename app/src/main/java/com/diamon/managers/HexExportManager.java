@@ -1,5 +1,6 @@
 package com.diamon.managers;
 
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.net.Uri;
 
@@ -64,6 +65,16 @@ public class HexExportManager {
                 });
     }
 
+    private void launchExport(String name) {
+        try {
+            createDocumentLauncher.launch(name);
+        } catch (ActivityNotFoundException | SecurityException unavailable) {
+            pendingExportDataBinary = null;
+            pendingExportDataText = null;
+            notifyError(context.getString(com.diamon.pic.R.string.file_export_unavailable));
+        }
+    }
+
     public void setExportListener(ExportListener listener) {
         this.exportListener = listener;
     }
@@ -96,7 +107,7 @@ public class HexExportManager {
         pendingExportDataText = convertToIntelHexWithAddress(data, startAddress);
         pendingExportDataBinary = null;
         pendingIsBinaryFile = false;
-        createDocumentLauncher.launch(suggestedName + ".hex");
+        launchExport(suggestedName + ".hex");
     }
 
     /**
@@ -131,7 +142,7 @@ public class HexExportManager {
         pendingExportDataBinary = null;
         pendingIsBinaryFile = false;
 
-        createDocumentLauncher.launch(suggestedName + ".hex");
+        launchExport(suggestedName + ".hex");
     }
 
     /**
@@ -187,7 +198,7 @@ public class HexExportManager {
         pendingExportDataBinary = null;
         pendingIsBinaryFile = false;
 
-        createDocumentLauncher.launch(suggestedName + ".hex");
+        launchExport(suggestedName + ".hex");
     }
 
     /**
@@ -218,7 +229,7 @@ public class HexExportManager {
         pendingExportDataBinary = null;
         pendingIsBinaryFile = false;
 
-        createDocumentLauncher.launch(suggestedName + ".hex");
+        launchExport(suggestedName + ".hex");
     }
 
     /**
@@ -241,7 +252,7 @@ public class HexExportManager {
         pendingExportDataBinary = data;
         pendingExportDataText = null;
         pendingIsBinaryFile = true;
-        createDocumentLauncher.launch(suggestedName + ".bin");
+        launchExport(suggestedName + ".bin");
     }
 
     /**

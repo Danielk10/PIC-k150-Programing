@@ -1,5 +1,6 @@
 package com.diamon.managers;
 
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
@@ -27,6 +28,7 @@ public class FileManager {
     private FileLoadListener fileLoadListener;
     private String hexFileContent = "";
     private ActivityResultLauncher<String[]> filePickerLauncher;
+    private ActivityResultLauncher<String> contentPickerLauncher;
     private ChipPic currentChip;
 
     public interface FileLoadListener {
@@ -52,11 +54,16 @@ public class FileManager {
         filePickerLauncher =
                 activity.registerForActivityResult(
                         new ActivityResultContracts.OpenDocument(),
-                        uri -> {
-                            if (uri != null) {
-                                processSelectedFile(uri);
-                            }
-                        });
+                        this::onFilePicked);
+        // Algunos dispositivos tienen un gestor de archivos pero carecen de DocumentsUI.
+        contentPickerLauncher = activity.registerForActivityResult(
+                new ActivityResultContracts.GetContent(), this::onFilePicked);
+    }
+
+    private void onFilePicked(Uri uri) {
+        if (uri != null) {
+            processSelectedFile(uri);
+        }
     }
 
     public void setFileLoadListener(FileLoadListener listener) {
@@ -77,7 +84,15 @@ public class FileManager {
                 "application/hex"
         };
 
-        filePickerLauncher.launch(mimeTypes);
+        try {
+            filePickerLauncher.launch(mimeTypes);
+        } catch (ActivityNotFoundException | SecurityException unavailable) {
+            try {
+                contentPickerLauncher.launch("*/*");
+            } catch (ActivityNotFoundException | SecurityException noPicker) {
+                notifyError(context.getString(R.string.file_picker_unavailable));
+            }
+        }
     }
 
     /** Valida el archivo seleccionado y dispara la lectura de contenido. */
@@ -299,20 +314,19 @@ public class FileManager {
     }
 
     private String getFileName(Uri uri) {
-        String fileName = null;
-        try {
-            Cursor cursor = context.getContentResolver().query(uri, null, null, null, null);
+        try (Cursor cursor = context.getContentResolver().query(uri,
+                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (cursor != null && cursor.moveToFirst()) {
                 int nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
                 if (nameIndex != -1) {
-                    fileName = cursor.getString(nameIndex);
+                    String name = cursor.getString(nameIndex);
+                    if (name != null && !name.isEmpty()) return name;
                 }
-                cursor.close();
             }
-        } catch (Exception e) {
-            fileName = uri.getLastPathSegment();
+        } catch (RuntimeException ignored) {
+            // GET_CONTENT también puede devolver proveedores sin metadatos.
         }
-        return fileName;
+        return uri.getLastPathSegment();
     }
 
     public String getHexFileContent() {

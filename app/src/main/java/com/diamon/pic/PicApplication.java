@@ -8,6 +8,8 @@ import android.webkit.WebView;
 
 import com.google.android.gms.ads.MobileAds;
 
+import java.io.IOException;
+
 /**
  * Clase Application personalizada para PIC k150 Programming.
  * 
@@ -15,8 +17,7 @@ import com.google.android.gms.ads.MobileAds;
  * - Inicialización diferida de Google Mobile Ads SDK para evitar bloqueo del
  * hilo principal
  * - UncaughtExceptionHandler para capturar errores del sistema no controlables
- * - Pre-carga de WebView en background para reducir tiempo de primera
- * inicialización
+ * - Reserva del perfil de WebView antes de que arranquen los proveedores
  */
 public class PicApplication extends Application {
 
@@ -37,24 +38,37 @@ public class PicApplication extends Application {
      */
     private static volatile boolean mobileAdsInitialized = false;
 
+    // Mantener el bloqueo durante toda la vida del proceso, incluso sin Activity.
+    private static WebViewProfile webViewProfile;
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(base);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                String process = getProcessName();
+                String name = base.getPackageName().equals(process) ? "webview" : process;
+                WebViewProfile profile = WebViewProfile.reserve(base.getNoBackupFilesDir(), name);
+                try {
+                    WebView.setDataDirectorySuffix(profile.suffix);
+                    webViewProfile = profile;
+                } catch (RuntimeException error) {
+                    profile.close();
+                    throw error;
+                }
+            } catch (IOException | RuntimeException e) {
+                Log.w(TAG, "No se pudo reservar un perfil de WebView", e);
+            }
+        }
+    }
+
+    public static boolean isWebViewAvailable() {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.P || webViewProfile != null;
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
-
-        // Definir el sufijo del directorio de datos de WebView
-        // antes de inicializar SDKs que dependan de WebView (por ejemplo, AdMob).
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            try {
-                String processName = getProcessName();
-                if (!getPackageName().equals(processName)) {
-                    WebView.setDataDirectorySuffix(processName);
-                } else {
-                    WebView.setDataDirectorySuffix("webview");
-                }
-            } catch (Exception e) {
-                Log.w(TAG, "Error setting WebView data directory suffix: " + e.getMessage());
-            }
-        }
 
         // Configurar handler para excepciones del sistema que no podemos controlar
         setupUncaughtExceptionHandler();
@@ -146,14 +160,14 @@ public class PicApplication extends Application {
      * resuelto el consentimiento. Se puede llamar desde cualquier Activity.
      */
     public static void initializeMobileAds(Context context) {
-        if (mobileAdsInitialized) {
+        if (mobileAdsInitialized || !isWebViewAvailable()) {
             return;
         }
-        mobileAdsInitialized = true;
         try {
             MobileAds.initialize(
                     context.getApplicationContext(),
                     initializationStatus -> Log.d(TAG, "MobileAds initialized successfully"));
+            mobileAdsInitialized = true;
         } catch (Exception e) {
             Log.e(TAG, "Error initializing MobileAds: " + e.getMessage());
         }

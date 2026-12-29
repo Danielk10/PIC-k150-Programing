@@ -6,7 +6,9 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
@@ -111,24 +113,26 @@ public class ProPassManagerTest {
 
     @Test
     public void getTiempoRestanteFormateado_conHorasYMinutos() {
-        long ahora = System.currentTimeMillis();
         // 11 horas y 45 minutos y 10 segundos
         long tiempo = (11 * 3600 + 45 * 60 + 10) * 1000L;
-        proPassManager.setExpireTime(ahora + tiempo);
+        // El formato se prueba con tiempo fijo, sin depender del reloj de la máquina.
+        ProPassManager manager = spy(proPassManager);
+        doReturn(tiempo).when(manager).getTiempoRestanteMs();
 
-        String formateado = proPassManager.getTiempoRestanteFormateado();
+        String formateado = manager.getTiempoRestanteFormateado();
         assertEquals("11:45:10", formateado);
-        assertEquals("11:45:10", proPassManager.formatearTiempoRestante());
+        assertEquals("11:45:10", manager.formatearTiempoRestante());
     }
 
     @Test
     public void getTiempoRestanteFormateado_conSoloMinutos() {
-        long ahora = System.currentTimeMillis();
         // 45 minutos y 10 segundos
         long tiempo = (45 * 60 + 10) * 1000L;
-        proPassManager.setExpireTime(ahora + tiempo);
+        // El formato se prueba con tiempo fijo, sin depender del reloj de la máquina.
+        ProPassManager manager = spy(proPassManager);
+        doReturn(tiempo).when(manager).getTiempoRestanteMs();
 
-        String formateado = proPassManager.getTiempoRestanteFormateado();
+        String formateado = manager.getTiempoRestanteFormateado();
         assertEquals("45:10", formateado);
     }
 
