@@ -1,5 +1,5 @@
 # Guía de Configuración de Monetización y Google Play Console 🚀
-## PIC-k150-Programing — K150 Pro & Pase Libre de 12 Horas
+## PIC-k150-Programing — K150 Pro & Pase Libre de 15 Minutos
 
 Esta guía documenta en detalle el modelo de monetización híbrido implementado en **PIC-k150-Programing** (`com.diamon.pic`), explicando cómo dar de alta el producto in-app en **Google Play Console**, cómo configurar las licencias de prueba y cómo reemplazar los bloques de anuncios en **Google AdMob**.
 
@@ -7,7 +7,7 @@ Esta guía documenta en detalle el modelo de monetización híbrido implementado
 
 ## 🧭 1. Arquitectura de Monetización Híbrida (Fair Freemium)
 
-La aplicación implementa un modelo **100% ético y técnico**: todas las operaciones fundamentales del programador K150 son libres y gratuitas para siempre, mientras que las herramientas avanzadas de ingeniería inversa y diagnóstico profundo están protegidas mediante un pase temporal de 12 horas o una compra permanente.
+La aplicación implementa un modelo **100% ético y técnico**: todas las operaciones fundamentales del programador K150 son libres y gratuitas para siempre, mientras que las herramientas avanzadas de ingeniería inversa y diagnóstico profundo están protegidas mediante un pase temporal de 15 minutos o una compra permanente.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -20,13 +20,13 @@ La aplicación implementa un modelo **100% ético y técnico**: todas las operac
 │ • Grabación Solo EEPROM              │   Prueba 13V/5V VPP y VDD            │
 │ • Grabación Solo Fusibles de Config. │ • Vector de Depuración ICD 24 bits   │
 │ • Detección en Zócalo / Device ID    │ • Rescate y Edición Manual OSCCAL    │
-│ • Borrado Físico y Blank Check Dual  │ • Cero Publicidad durante 12 horas   │
+│ • Borrado Físico y Blank Check Dual  │ • Cero Publicidad durante 15 minutos │
 │ • Volcado y Exportación HEX / BIN    │   o permanente tras compra           │
 └──────────────────────────────────────┴──────────────────────────────────────┘
 ```
 
 El usuario puede desbloquear las herramientas Pro de dos formas:
-1. 🎬 **Ver un Video Recompensado (Pase Libre de 12 Horas):** Al terminar de ver el video de Google AdMob, se otorga acceso ilimitado a todas las funciones Pro y se ocultan los anuncios durante 12 horas completas.
+1. 🎬 **Ver un Video Recompensado (Pase Libre de 15 Minutos):** Al terminar de ver el video de Google AdMob, se otorga acceso ilimitado a todas las funciones Pro y se ocultan los anuncios durante 15 minutos; un nuevo video rellena el pase a 15 minutos exactos y el menú muestra el contador en vivo.
 2. 👑 **Compra In-App Permanente:** Pago único que desbloquea para siempre todas las herramientas Pro y elimina la publicidad sin volver a requerir anuncios.
 
 ---
@@ -97,7 +97,7 @@ Para probar el flujo de compra in-app sin gastar dinero real y con entrega inmed
 
 ## 📢 4. Configuración del Bloque Recompensado en Google AdMob
 
-La aplicación utiliza anuncios bonificados (**Rewarded Ads**) para otorgar el **Pase Pro de 12 Horas**.
+La aplicación utiliza anuncios bonificados (**Rewarded Ads**) para otorgar el **Pase Pro de 15 Minutos**.
 
 ### Paso 4.1: Crear la Unidad de Anuncios en AdMob
 1. Inicia sesión en [Google AdMob](https://admob.google.com/).
@@ -125,7 +125,7 @@ public static final String REWARDED_ID = REWARDED_AD_UNIT_ID; // Alias retrocomp
 
 > [!NOTE]
 > En la consola de AdMob, la unidad está configurada con:
-> * **Nombre de la unidad:** `Pase Pro 12 Horas K150`
+> * **Nombre de la unidad:** `Pase Pro 12 Horas K150` (nombre histórico de la consola; la duración efectiva en la app es de 15 minutos)
 > * **Recompensa:** `Pase Pro 12 Horas` (Valor: `1`)
 > * **ID de la unidad:** `ca-app-pub-5141499161332805/7291519778`
 > 
@@ -138,13 +138,13 @@ public static final String REWARDED_ID = REWARDED_AD_UNIT_ID; // Alias retrocomp
 La lógica del Pase Pro y de Facturación cuenta con suites de pruebas unitarias automatizadas:
 
 ```bash
-# Ejecutar pruebas unitarias de monetización y pase de 12 horas
+# Ejecutar pruebas unitarias de monetización y pase de 15 minutos
 ./gradlew testDebugUnitTest --tests "com.diamon.managers.ProPassManagerTest" --tests "com.diamon.billing.BillingManagerTest"
 ```
 
 ### Casos de Prueba Verificados:
-* ✅ `activarPase12Horas`: Establece correctamente la expiración a `ahora + 12 horas`.
-* ✅ `formatearTiempoRestante`: Muestra `"11h 45m"`, `"45m"` o `"Expirado"` de forma precisa.
+* ✅ `activarPasePro`: Fija la expiración en `ahora + 15 minutos` y rellena el pase a 15 minutos exactos al ver un nuevo video (`activarPase12Horas` se conserva como envoltorio obsoleto).
+* ✅ `formatearTiempoRestante` / `getTiempoRestanteFormateado`: Muestra `"11:45:10"`, `"14:59"` o `"00:00"` de forma precisa.
 * ✅ `isProActive`: Reconoce automáticamente la compra de `BillingManager` o el pase temporal vigente.
 * ✅ `onPurchasesUpdated`: Reconoce (acknowledge) compras pendientes para evitar cancelaciones automáticas a los 3 días.
 * ✅ Ocultamiento del banner inferior y actualización dinámica del botón `⭐ Modo Pro` / `👑 Pro Permanente` en la Toolbar.

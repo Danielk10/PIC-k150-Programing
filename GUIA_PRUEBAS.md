@@ -73,7 +73,12 @@ Valida la independencia de la memoria de datos y de programa:
 
 ### H. Sonda No Bloqueante en Zócalo ZIF y Sensores (`testDeteccionSocketYBorrado`)
 *   Verifica la detección no bloqueante con sondeo periódico de los sensores de inserción (Comando 18) y extracción (Comando 19), eliminando riesgos de bucle infinito en ensamblador cuando el zócalo está vacío o el microcontrolador no hace buen contacto.
-*   Total del suite automatizado: **108 pruebas ejecutadas y aprobadas al 100%**.
+
+### I. Pruebas Unitarias de la Versión 2.9.16
+*   `DocumentPickerTest`: valida el respaldo con otro gestor cuando falta el selector de documentos de Android para abrir o guardar archivos HEX/BIN.
+*   `WebViewProfileTest`: comprueba que WebView reserva un perfil independiente si el proceso anterior todavía se está cerrando.
+*   `ChipInitializerTest`: verifica que la selección de chip y la consulta del modelo del programador se ejecutan en segundo plano y que la inicialización se interrumpe si el puerto recibe datos sin parar.
+*   Total del suite automatizado: **133 pruebas ejecutadas y aprobadas al 100%** (110 unitarias y 23 de integración con el emulador K150 en C++).
 
 ---
 

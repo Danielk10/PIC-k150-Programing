@@ -18,6 +18,12 @@
 
 </div>
 
+> **Información de la versión actual:**
+> - **Versión de la app:** `v2.9.16`
+> - **Código de versión (`versionCode`):** `70`
+> - **Novedades** · [Notas de lanzamiento v2.9.16](./RELEASE_NOTES_v2.9.16.md): alternativa al selector de documentos para archivos HEX/BIN, perfil WebView independiente durante el cierre del proceso anterior e inicialización del K150 en segundo plano con confirmación del chip antes de leer, borrar o programar.
+> - **Requisitos:** Android 7.0 (API 24) o superior, con Android 17 (API 37) como objetivo y NDK r30 estable (`30.0.16248370`).
+
 ## 📋 Descripción
 
 **PIC k150 Programming** es una aplicación Android profesional que permite programar microcontroladores PIC utilizando el programador PIC k150, todo desde la comodidad de tu dispositivo móvil. La aplicación implementa el **Protocolo P018/P18A** de **KITSRUS Programmer Firmware Protocol**, versión de agosto de 2004, garantizando compatibilidad con todos los dispositivos que soportan este estándar industrial.
@@ -39,7 +45,10 @@ El protocolo y la aplicación han sido **100% verificados y certificados sobre h
 - **🎯 Interfaz intuitiva**: Diseño Material Design con flujo de trabajo optimizado para cargar archivos HEX y programar con mínimos pasos.
 - **📊 Soporte multiarquitectura**: Compatible con todas las arquitecturas Android modernas (ARM64, ARMv7, x86, x86_64).
 - **💾 Compatible con archivos HEX y BIN**: Soporta Intel HEX estándar y binarios crudos para carga, exportación y verificación.
-- **🌍 Internacionalización Global (53 Idiomas x 470 Claves)**: Traducción y sincronización completa del 100% de los recursos en 53 idiomas con paridad absoluta y cero cadenas hardcodeadas.
+- **🌍 Internacionalización en 53 Idiomas**: Recursos traducidos en 53 variantes de idioma, con respaldo en el idioma predeterminado para las claves nuevas y cero cadenas hardcodeadas.
+- **🔒 Consentimiento de Privacidad UMP**: Los anuncios solo se cargan tras el consentimiento de Google UMP y la opción «Privacidad» permite revisarlo o cambiarlo.
+- **🎬 Pase Pro de 15 Minutos**: El video recompensado activa un pase Pro rellenable de 15 minutos con contador en vivo en el menú.
+- **🛡️ Arranque Robusto**: Alternativa al selector de documentos para archivos HEX/BIN, perfil WebView independiente si el proceso anterior sigue cerrándose e inicialización del K150 en segundo plano con confirmación del chip antes de operar.
 - **📱 OTG Ready**: Funciona con cualquier dispositivo Android que soporte USB Host Mode.
 
 ## 🏗️ Arquitectura y compatibilidad
@@ -338,9 +347,9 @@ PIC-k150-Programing/
 │   │   │   │       ├── publicidad/     # Módulos y adaptadores para Google AdMob
 │   │   │   │       ├── tutorial/       # Guías visuales y renderizadores para GPUTILS y SDCC
 │   │   │   │       └── utilidades/     # Clases utilitarias seguras para bytes, HEX y pantalla
-│   │   │   ├── res/                    # Recursos de la interfaz (53 idiomas x 470 claves)
+│   │   │   ├── res/                    # Recursos de la interfaz (53 idiomas)
 │   │   │   └── AndroidManifest.xml     # Manifiesto de Android (permisos USB, actividades, configuración)
-│   │   └── test/                       # Suite de 108 pruebas JUnit e integración con emulador K150
+│   │   └── test/                       # Suite de 133 pruebas JUnit (110 unitarias y 23 de integración con emulador K150)
 │   └── build.gradle                    # Configuración del build a nivel de módulo
 ├── emulador_pic_k150/                  # Emulador virtual de hardware K150 en C++ y Python (PTY)
 ├── gradle/                             # Wrapper de Gradle y catálogo de versiones
@@ -423,7 +432,7 @@ PIC-k150-Programing/
 - [x] Diagnóstico de hardware en vivo con prueba de voltajes 13V/5V y sensores ZIF
 - [x] Editor Hexadecimal interactivo en tarjetas con decodificación Little-Endian
 - [x] Autodetección de PIC por Device ID en silicio y reconexión USB en vivo
-- [x] Internacionalización exhaustiva al 100% en 53 idiomas (470 claves)
+- [x] Internacionalización en 53 idiomas
 - [ ] Soporte para familias adicionales de microcontroladores PIC (PIC24 / dsPIC)
 - [ ] Modo batch para programación secuencial múltiple
 - [ ] Modo offline con caché de configuraciones avanzadas

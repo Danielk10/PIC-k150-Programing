@@ -2,6 +2,8 @@
 
 Este archivo sirve como referencia puntual y resumida para que cualquier agente de IA o desarrollador entienda la estructura de compilación y el entorno de emulación del proyecto.
 
+> **Versión vigente:** `v2.9.16` (`versionCode 70`). La nota de lanzamiento activa es [`RELEASE_NOTES_v2.9.16.md`](./RELEASE_NOTES_v2.9.16.md).
+
 ---
 
 ## 📦 1. Configuración de Android SDK e NDK
@@ -199,6 +201,25 @@ Recientemente se aplicaron correcciones críticas para mejorar la robustez de la
    * **Método `readDisponible()` en [`ProtocoloP18A.java`](file:///home/danielpdiamon/PIC-k150-Programing/app/src/main/java/com/diamon/protocolo/ProtocoloP18A.java):** Se migraron lecturas atómicas directas a `readDisponible()`, desacoplando llamadas crudas al driver y blindando excepciones no comprobadas dentro de `UsbCommunicationException`.
    * **Emulador K150 (C++ y Python):** Soporte añadido para Comandos 22 (`0x16`, programar vector ICD) y 23 (`0x17`, leer vector ICD).
    * **Tests Automatizados:** Creado test de regresión [`ProtocoloFtdiReadBufferTest.java`](file:///home/danielpdiamon/PIC-k150-Programing/app/src/test/java/com/diamon/protocolo/ProtocoloFtdiReadBufferTest.java) y test de integración `testVectorDeDepuracionNoRompeConEmuladorK150()` en [`ProtocoloP18AIntegrationTest.java`](file:///home/danielpdiamon/PIC-k150-Programing/app/src/test/java/com/diamon/protocolo/ProtocoloP18AIntegrationTest.java).
+33. **Consentimiento de privacidad UMP (v2.9.8, versionCode 62):**
+   * Se integró el SDK de consentimiento de Google UMP en `ConsentManager` y `GestorPublicidad`; los banners, intersticiales, nativos y rewarded solo se cargan tras el consentimiento del usuario.
+   * Nueva opción «Privacidad» en el menú para revisar o cambiar el consentimiento.
+34. **Actualización de dependencias (v2.9.9, versionCode 63):**
+   * AGP 9.5.1, Gradle 9.9.1, Firebase BOM 35.2.0, Firebase Crashlytics 21.1.0, Google Services 4.6.0 y usb-serial-for-android 3.12.0.
+   * Se eliminó la guía obsoleta de consentimiento; sin cambios funcionales en el programador ni en el pase Pro.
+35. **Anuncio nativo en la pantalla principal (v2.9.10 y v2.9.11, versionCodes 64 y 65):**
+   * El anuncio nativo salió del visor HEX y se integró como tarjeta compacta en la pantalla principal, debajo de «Estado de fusibles» y «Modo ICSP», oculto si no hay relleno, faltan anuncios o el consentimiento UMP no está resuelto.
+36. **Pase Pro de 15 minutos y contador en vivo (v2.9.12–v2.9.14, versionCodes 66–68):**
+   * `DURACION_PASE_MS` pasó de 12 horas a 15 minutos; `activarPasePro()` rellena el pase a 15 minutos exactos al ver un video y `activarPase12Horas()` se conserva como envoltorio obsoleto.
+   * El título del menú Pro muestra el tiempo restante en vivo (`mm:ss` o `h:mm:ss`), actualizado cada segundo. Firestore guarda `app: "pic"` en los pases nuevos.
+   * El anuncio recompensado respeta el consentimiento UMP y al activar el pase se ocultan el banner y los anuncios nativos.
+37. **Drawables propios para SwitchCompat (v2.9.15, versionCode 69):**
+   * Se corrigió el cierre de Android 12 en «Modo ICSP» (Crashlytics `857da16195dd070f687c07a80e369d06`) con drawables propios `switch_thumb_icsp` / `switch_track_icsp`, `shrinkResources false` y `res/raw/keep.xml` como respaldo.
+38. **Selector de documentos, WebView e inicialización del K150 en segundo plano (v2.9.16, versionCode 70):**
+   * Si falta el selector de documentos de Android, la app intenta abrir archivos HEX/BIN con otro gestor y explica en el registro cómo habilitar el selector.
+   * `WebViewProfile` reserva un perfil independiente si el proceso anterior de la app todavía se está cerrando.
+   * `ChipInitializer` ejecuta en segundo plano la selección de chip y la consulta del modelo del programador; la lectura, el borrado y la programación se habilitan solo cuando el K150 confirma el chip y la inicialización se interrumpe si el puerto recibe datos sin parar.
+   * Pruebas nuevas: `DocumentPickerTest`, `WebViewProfileTest` y `ChipInitializerTest`.
 
 ---
 
@@ -253,9 +274,9 @@ Para inspeccionar, depurar y operar el dispositivo físico desde Cloud Shell o t
 
 ### 📚 Documentación de Referencia y Evidencias
 * **Guía Operativa Exhaustiva:** [`GUIA_PRUEBAS_HARDWARE_REAL_K150.md`](file:///home/danielpdiamon/PIC-k150-Programing/GUIA_PRUEBAS_HARDWARE_REAL_K150.md) (manual completo para reproducir las pruebas de hardware sin pantalla física).
-* **Guía de Pruebas con Emulador Virtual:** [`GUIA_PRUEBAS.md`](file:///home/danielpdiamon/PIC-k150-Programing/GUIA_PRUEBAS.md) (documentación de las 121 pruebas automatizadas JUnit + Emulador C++/Python).
+* **Guía de Pruebas con Emulador Virtual:** [`GUIA_PRUEBAS.md`](file:///home/danielpdiamon/PIC-k150-Programing/GUIA_PRUEBAS.md) (documentación de las 133 pruebas automatizadas: 110 unitarias y 23 de integración con Emulador C++/Python).
 * **Reporte Técnico de Validación:** [`REPORTE_VALIDACION_HARDWARE_PIC16F628A.md`](file:///home/danielpdiamon/PIC-k150-Programing/REPORTE_VALIDACION_HARDWARE_PIC16F628A.md) (certificación formal de tramas, Device ID 0x6810, lectura/escritura y fuses).
 * **Galería de Capturas de Pantalla:** [`docs/capturas_hardware_k150/`](file:///home/danielpdiamon/PIC-k150-Programing/docs/capturas_hardware_k150/) (Evidencias visuales del ciclo completo de validación física: permisos USB, detección en socket con Device ID 0x6810, volcado ROM/EEPROM, diagnóstico de hardware sin desincronización, seguridad de voltajes 13V/5V con Comando 19 y prueba interactiva de sensores ZIF).
-* **Notas de Lanzamiento Vigentes (v2.9.7):** [`RELEASE_NOTES_v2.9.7.md`](file:///home/danielpdiamon/PIC-k150-Programing/RELEASE_NOTES_v2.9.7.md) (versionCode 61, resolución de Crashlytics #98da621c, blindaje de buffer mínimo de 3 bytes para FTDI y soporte ICD en emulador).
+* **Notas de Lanzamiento Vigentes (v2.9.16):** [`RELEASE_NOTES_v2.9.16.md`](file:///home/danielpdiamon/PIC-k150-Programing/RELEASE_NOTES_v2.9.16.md) (versionCode 70, respaldo del selector de documentos, perfil WebView independiente e inicialización del K150 fuera de la interfaz).
 
 
