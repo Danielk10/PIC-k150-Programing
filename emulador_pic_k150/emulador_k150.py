@@ -45,6 +45,7 @@ def run_emulator():
     rom_size_words = 2048
     rom_size_bytes = rom_size_words * 2 # 4096
     eeprom_size_bytes = 128
+    core_type = 6  # bit14_b (PIC16F628A por defecto)
     
     rom = bytearray(b'\xff' * rom_size_bytes)
     eeprom = bytearray(b'\xff' * eeprom_size_bytes)
@@ -235,6 +236,14 @@ def run_emulator():
                         print(f"[K150-EMULATOR] Programmed ID: {pic_id.hex()}, Fuses: {[f'{x:04X}' for x in fuses]}")
                         os.write(master, ResponseEnum.YES.value)
                         state = "JUMP_TABLE"
+                    elif cmd == 10:  # program calibration + first fuse
+                        cal_data = read_exactly(master, 4)
+                        calibrate, fuse0 = struct.unpack('>HH', cal_data)
+                        if fuses:
+                            fuses[0] = fuse0
+                        print(f"[K150-EMULATOR] Programmed calibration: 0x{calibrate:04X}, fuse0: 0x{fuse0:04X}")
+                        os.write(master, ResponseEnum.YES.value)
+                        state = "JUMP_TABLE"
                     elif cmd == 11:  # read ROM
                         print(f"[K150-EMULATOR] Reading ROM ({len(rom)} bytes)...")
                         os.write(master, rom)
@@ -248,6 +257,31 @@ def run_emulator():
                         os.write(master, HeaderEnum.CONFIGURATION.value)
                         os.write(master, get_config_bytes())
                         state = "JUMP_TABLE"
+                    elif cmd == 15:  # ROM blank check
+                        high_byte = read_exactly(master, 1)[0]
+                        bits = 16 if core_type in (1, 2, 13) else 12 if core_type in (4, 11) else 14
+                        expected_high = (((1 << bits) - 1) >> 8) & 0xFF
+                        if high_byte != expected_high:
+                            os.write(master, b'B')
+                        else:
+                            progress_len = (rom_size_words - 1) // 256 if rom_size_words > 0 else 0
+                            if progress_len:
+                                os.write(master, b'\xff' * progress_len)
+                            os.write(master, ResponseEnum.YES.value if all(b == 0xFF for b in rom) else ResponseEnum.NO.value)
+                        state = "JUMP_TABLE"
+                    elif cmd == 16:  # EEPROM blank check
+                        os.write(master, ResponseEnum.YES.value if all(b == 0xFF for b in eeprom) else ResponseEnum.NO.value)
+                        state = "JUMP_TABLE"
+                    elif cmd == 17:  # commit PIC18 fuses
+                        body = read_exactly(master, 24)
+                        is_pic18 = core_type in (1, 2, 13)
+                        if not is_pic18 or len(fuses) <= 1:
+                            os.write(master, b'B')
+                        else:
+                            fuses = [struct.unpack('<H', body[10 + idx * 2 : 12 + idx * 2])[0] for idx in range(7)]
+                            print(f"[K150-EMULATOR] Committed PIC18 fuses: {[f'{x:04X}' for x in fuses]}")
+                            os.write(master, ResponseEnum.YES.value)
+                        state = "JUMP_TABLE"
                     elif cmd == 22:  # program debug vector (P18A)
                         debug_vector = bytearray(read_exactly(master, 3))
                         print(f"[K150-EMULATOR] Programmed debug vector: {debug_vector.hex()}")
@@ -260,6 +294,7 @@ def run_emulator():
                     elif cmd == 24 or cmd == 25:  # program cal data for 10Fxxx
                         cal_data = read_exactly(master, 4)
                         cal, backup_cal = struct.unpack('>HH', cal_data)
+                        calibrate = cal
                         print(f"[K150-EMULATOR] Program 10F Calibration: 0x{cal:04X}, Backup: 0x{backup_cal:04X}")
                         os.write(master, ResponseEnum.YES.value)
                         state = "JUMP_TABLE"

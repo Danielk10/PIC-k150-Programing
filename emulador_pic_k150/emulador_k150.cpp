@@ -58,6 +58,7 @@ void run_emulator(const std::string& symlink_path) {
     size_t rom_size_words = 2048;
     size_t rom_size_bytes = rom_size_words * 2; // 4096
     size_t eeprom_size_bytes = 128;
+    uint8_t core_type = 6; // bit14_b (PIC16F628A por defecto)
     
     std::vector<uint8_t> rom(rom_size_bytes, 0xFF);
     std::vector<uint8_t> eeprom(eeprom_size_bytes, 0xFF);
@@ -171,7 +172,7 @@ void run_emulator(const std::string& symlink_path) {
                         
                         rom_size_words = (vars[0] << 8) | vars[1];
                         eeprom_size_bytes = (vars[2] << 8) | vars[3];
-                        uint8_t core_type = vars[4];
+                        core_type = vars[4];
                         rom_size_bytes = rom_size_words * 2;
                         
                         // Rescale buffers only if size changes
@@ -306,6 +307,17 @@ void run_emulator(const std::string& symlink_path) {
                         uint8_t resp = 'Y';
                         write_all(master_fd, &resp, 1);
                         state = JUMP_TABLE;
+                    } else if (cmd == 10) {  // program calibration + first fuse
+                        uint8_t cal_data[4];
+                        if (!read_exactly(master_fd, cal_data, 4)) break;
+                        calibrate = (cal_data[0] << 8) | cal_data[1];
+                        uint16_t fuse = (cal_data[2] << 8) | cal_data[3];
+                        if (!fuses_vector.empty()) fuses_vector[0] = fuse;
+                        std::cout << "[K150-EMULATOR-C++] Programmed calibration: 0x" << std::hex << calibrate
+                                  << ", fuse0: 0x" << fuse << std::dec << std::endl;
+                        uint8_t resp = 'Y';
+                        write_all(master_fd, &resp, 1);
+                        state = JUMP_TABLE;
                     } else if (cmd == 11) {  // read ROM
                         std::cout << "[K150-EMULATOR-C++] Reading ROM (" << rom.size() << " bytes)..." << std::endl;
                         write_all(master_fd, rom.data(), rom.size());
@@ -341,6 +353,46 @@ void run_emulator(const std::string& symlink_path) {
                         
                         write_all(master_fd, config_bytes, 26);
                         state = JUMP_TABLE;
+                    } else if (cmd == 15) {  // ROM blank check
+                        uint8_t high_byte;
+                        if (!read_exactly(master_fd, &high_byte, 1)) break;
+                        int bits = (core_type == 1 || core_type == 2 || core_type == 13) ? 16
+                                   : (core_type == 4 || core_type == 11) ? 12 : 14;
+                        uint8_t expected_high = static_cast<uint8_t>(((1 << bits) - 1) >> 8);
+                        if (high_byte != expected_high) {
+                            uint8_t resp = 'B';
+                            write_all(master_fd, &resp, 1);
+                        } else {
+                            std::vector<uint8_t> progress((rom_size_words > 0 ? (rom_size_words - 1) / 256 : 0), 0xFF);
+                            if (!progress.empty()) write_all(master_fd, progress.data(), progress.size());
+                            bool blank = std::all_of(rom.begin(), rom.end(), [](uint8_t b) { return b == 0xFF; });
+                            uint8_t resp = blank ? 'Y' : 'N';
+                            write_all(master_fd, &resp, 1);
+                        }
+                        state = JUMP_TABLE;
+                    } else if (cmd == 16) {  // EEPROM blank check
+                        bool blank = std::all_of(eeprom.begin(), eeprom.end(), [](uint8_t b) { return b == 0xFF; });
+                        uint8_t resp = blank ? 'Y' : 'N';
+                        write_all(master_fd, &resp, 1);
+                        state = JUMP_TABLE;
+                    } else if (cmd == 17) {  // commit PIC18 fuses
+                        uint8_t body[24];
+                        if (!read_exactly(master_fd, body, 24)) break;
+                        bool is_pic18 = core_type == 1 || core_type == 2 || core_type == 13;
+                        if (!is_pic18 || fuses_vector.size() <= 1) {
+                            uint8_t resp = 'B';
+                            write_all(master_fd, &resp, 1);
+                        } else {
+                            for (size_t i = 0; i < 7; ++i) {
+                                fuses_vector[i] = body[10 + i * 2] | (body[11 + i * 2] << 8);
+                            }
+                            std::cout << "[K150-EMULATOR-C++] Committed PIC18 fuses: ";
+                            for (size_t i = 0; i < fuses_vector.size(); ++i) printf("%04X ", fuses_vector[i]);
+                            printf("\n");
+                            uint8_t resp = 'Y';
+                            write_all(master_fd, &resp, 1);
+                        }
+                        state = JUMP_TABLE;
                     } else if (cmd == 22) {  // program debug vector (P18A)
                         uint8_t vector_bytes[3];
                         if (!read_exactly(master_fd, vector_bytes, 3)) break;
@@ -361,6 +413,7 @@ void run_emulator(const std::string& symlink_path) {
                         if (!read_exactly(master_fd, cal_data, 4)) break;
                         uint16_t cal = cal_data[1] | (cal_data[0] << 8);
                         uint16_t backup_cal = cal_data[3] | (cal_data[2] << 8);
+                        calibrate = cal;
                         std::cout << "[K150-EMULATOR-C++] Program 10F Calibration: 0x" << std::hex << cal 
                                   << ", Backup: 0x" << backup_cal << std::dec << std::endl;
                         uint8_t resp = 'Y';

@@ -53,6 +53,8 @@ g++ -O2 ~/emulador_pic_k150/emulador_k150.cpp -o ~/emulador_pic_k150/emulador_k1
 ~/emulador_pic_k150/emulador_k150_cpp
 ```
 
+> **Nota para Termux/Android aarch64:** el binario `emulador_k150_cpp` incluido es x86-64 y no se ejecuta de forma nativa en el teléfono. En el repositorio se incluye `emulador_k150_termux`, compilado desde el mismo `emulador_k150.cpp` para aarch64/Android. También puede ejecutarse bajo `qemu-aarch64`.
+
 ### Paso 2: Lanzar Comandos desde otra terminal
 Usa el wrapper parchado [`picpro_patched.py`](file:///home/danielpdiamon/emulador_pic_k150/picpro_patched.py) apuntando al puerto virtual `-p ~/emulador_pic_k150/vtty` y especificando el tipo de chip `-t 16F628A`:
 
@@ -173,8 +175,13 @@ El emulador implementa y responde exactamente a los comandos mapeados por la ló
 | `7` | `0x07` | Programar ROM | Graba bloques de 32 bytes + `Y`/`P` | `programarMemoriaROMDelPic()` |
 | `8` | `0x08` | Programar EEPROM | Graba bloques de 2 bytes + `Y`/`P` | `programarMemoriaEEPROMDelPic()` |
 | `9` | `0x09` | Programar Fuses e ID | Lee payload de 24 bytes + responde `Y` | `programarFusesIDDelPic()` |
+| `10` | `0x0A` | Programar calibración y fuse 0 | Lee 4 bytes big-endian + responde `Y` | `programarCalibracionDelPic()` |
 | `11` | `0x0B` | Leer ROM | Devuelve la ROM simulada | `leerMemoriaROMDelPic()` |
 | `12` | `0x0C` | Leer EEPROM | Devuelve la EEPROM simulada | `leerMemoriaEEPROMDelPic()` |
 | `13` | `0x0D` | Leer Configuración | Responde `C` + 26 bytes de fuses/ID | `leerDatosDeConfiguracionDelPic()` |
+| `15` | `0x0F` | Verificar ROM borrada | Lee high-byte; responde `B` si no coincide, progreso `0xFF` + `Y`/`N` | `verificarSiEstaBorradaLaMemoriaROMDelPic()` |
+| `16` | `0x10` | Verificar EEPROM borrada | Responde `Y`/`N` | `verificarSiEstaBorradaLaMemoriaEEPROMDelPic()` |
+| `17` | `0x11` | Confirmar fuses PIC18F | Lee 24 bytes + responde `Y` (o `B` si no es PIC18) | `programarFusesDePics18F()` |
 | `22` | `0x16` | Programar vector de depuración (P18A) | Lee 3 bytes + responde `Y` | `programarVectorDeDepuracionDelPic()` |
 | `23` | `0x17` | Leer vector de depuración (P18A) | Responde `0xEF` + 3 bytes de dirección | `leerVectorDeDepuracionDelPic()` |
+| `24`/`25` | `0x18`/`0x19` | Programar calibración PIC10F | Lee 4 bytes + responde `Y` | `programarDatosDeCalibracionDePics10F()` |
